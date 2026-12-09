@@ -7,6 +7,7 @@ import '../core/playlist_rules.dart';
 import '../core/playlist_selection.dart';
 import '../services/download_repository.dart';
 import 'playlist_explorer_sheet.dart';
+import 'remote_zip_preview_sheet.dart';
 
 class NewDownloadSheet extends StatefulWidget {
   final DownloadRepository repo;
@@ -101,6 +102,19 @@ class _NewDownloadSheetState extends State<NewDownloadSheet> {
         error = widget.strings.t('noPreview');
       });
     }
+  }
+
+  Future<void> _previewZip() async {
+    final candidate = url.text.trim();
+    if (UrlGuard.validate(candidate) == null) {
+      setState(() => error = widget.strings.t('validUrl'));
+      return;
+    }
+    await showModalBottomSheet<void>(
+      context: context, isScrollControlled: true, useSafeArea: true,
+      showDragHandle: true,
+      builder: (_) => RemoteZipPreviewSheet(url: candidate, arabic: widget.repo.language == 'ar'),
+    );
   }
 
   Future<void> _selectSchedule() async {
@@ -317,6 +331,13 @@ class _NewDownloadSheetState extends State<NewDownloadSheet> {
           ],
           if (kind == 'direct') ...[
             const SizedBox(height:10),
+            OutlinedButton.icon(
+              onPressed: busy ? null : _previewZip,
+              icon: const Icon(Icons.folder_zip_outlined),
+              label: Text(widget.repo.language == 'ar'
+                ? 'معاينة محتويات ZIP قبل التحميل' : 'Preview ZIP before downloading'),
+            ),
+            const SizedBox(height: 10),
             TextField(controller:expectedHash,textDirection:TextDirection.ltr,
               decoration:InputDecoration(labelText:s.t('expectedHash'))),
           ],
